@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blood Pressure Log</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      max-width: 650px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input, textarea, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      font-size: 16px;
+    }
+    button {
+      margin-top: 15px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px;
+      text-align: center;
+    }
+    th {
+      background: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Blood Pressure Log</h2>
+
+<label>Date
+  <input type="date" id="date">
+</label>
+
+<label>Time
+  <input type="time" id="time">
+</label>
+
+<label>Systolic (mmHg)
+  <input type="number" id="sys">
+</label>
+
+<label>Diastolic (mmHg)
+  <input type="number" id="dia">
+</label>
+
+<label>Pulse (bpm)
+  <input type="number" id="pulse">
+</label>
+
+<label>Notes
+  <textarea id="notes"></textarea>
+</label>
+
+<button onclick="saveReading()">Save Reading</button>
+<button onclick="exportCSV()">Export to Excel</button>
+
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Time</th>
+      <th>Systolic</th>
+      <th>Diastolic</th>
+      <th>Pulse</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody id="logTable"></tbody>
+</table>
+
+<script>
+  const tableBody = document.getElementById("logTable");
+
+  function getData() {
+    return JSON.parse(localStorage.getItem("bpLog") || "[]");
+  }
+
+  function saveData(data) {
+    localStorage.setItem("bpLog", JSON.stringify(data));
+  }
+
+  function renderTable() {
+    const data = getData();
+    tableBody.innerHTML = "";
+    data.forEach(e => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${e.date}</td>
+        <td>${e.time}</td>
+        <td>${e.sys}</td>
+        <td>${e.dia}</td>
+        <td>${e.pulse ?? ""}</td>
+        <td>${e.notes ?? ""}</td>
+      `;
+      tableBody.appendChild(row);
+    });
+  }
+
+  function saveReading() {
+    if (!date.value || !time.value || !sys.value || !dia.value) {
+      alert("Date, time, systolic and diastolic are required.");
+      return;
+    }
+
+    if (Number(dia.value) >= Number(sys.value)) {
+      alert("Diastolic must be lower than systolic.");
+      return;
+    }
+
+    const entry = {
+      date: date.value,
+      time: time.value,
+      sys: Number(sys.value),
+      dia: Number(dia.value),
+      pulse: pulse.value ? Number(pulse.value) : "",
+      notes: notes.value
+    };
+
+    const data = getData();
+    data.push(entry);
+    saveData(data);
+
+    pulse.value = "";
+    notes.value = "";
+
+    renderTable();
+  }
+
+  function exportCSV() {
+    const data = getData();
+    if (data.length === 0) {
+      alert("No readings to export.");
+      return;
+    }
+
+    let csv = "Date,Time,Systolic,Diastolic,Pulse,Notes\n";
+    data.forEach(e => {
+      csv += `"${e.date}","${e.time}","${e.sys}","${e.dia}","${e.pulse ?? ""}","${(e.notes ?? "").replace(/"/g,'""')}"\n`;
+    });
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "blood_pressure_log.csv";
+    link.click();
+  }
+
+  const now = new Date();
+  date.valueAsDate = now;
+  time.value = now.toTimeString().slice(0,5);
+
+  renderTable();
+</script>
+
+</body>
+</html>
